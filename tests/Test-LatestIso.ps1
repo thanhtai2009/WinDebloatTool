@@ -9,7 +9,7 @@ $script:fail = 0; $script:pass = 0
 function Assert($cond, $msg) { if ($cond) { $script:pass++; Write-Host "PASS $msg" -ForegroundColor Green } else { $script:fail++; Write-Host "FAIL $msg" -ForegroundColor Red } }
 
 function Initialize-MsDl { }
-function ConvertFrom-MsJson { param([string]$Json) return ($Json | ConvertFrom-Json -AsHashtable) }
+function ConvertFrom-MsJson { param([string]$Json) return (ConvertFrom-W11Json $Json) }
 $script:MsDl.RetryDelaySec = 0
 $origTimeout = $script:MsDl.TimeoutMs; $origRetry = $script:MsDl.RetryDelaySec
 $script:net = @{ Pages = @{}; Skus = @{}; Fail = @(); Delay = 0 }

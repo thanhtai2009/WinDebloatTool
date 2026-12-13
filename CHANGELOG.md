@@ -4,6 +4,18 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 1.2.4 — 2026-12-13
+
+### Fixed
+- `ConvertTo-W11Json`: replaced invalid `[short]` type check with `[int16]` to prevent runtime `TypeNotFound` errors on Windows PowerShell.
+- `Get-MsMirrorCandidates`: prioritized `consumer` editions before `business` editions when matching the same release.
+- `Merge-MsLatestCatalog`: safely initialized missing `NoteProperty` fields on catalog entries.
+- `tests/Test-Offline.ps1` and `tests/Test-LatestIso.ps1`: added UTF-8 BOM and removed PowerShell 6+ `-AsHashtable` so the test suite passes on Windows PowerShell 5.1.
+
+### Added
+- `tests/Run-AllTests.ps1`: unified test runner for all test suites.
+- `tools/Build-Release.ps1`: clean release ZIP packager excluding logs, settings, and runtime artifacts.
+
 ## 1.2.3 — 2026-11-15
 
 ### Fixed

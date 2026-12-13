@@ -1,4 +1,4 @@
-<#
+﻿<#
     WinDebloat Tool (Windows 10 / 11) - core engine (no GUI).
     Compatible with Windows PowerShell 2.0+ (Windows 7 SP1) up to 5.1 / 7.x.
     All image servicing goes through dism.exe (ADK, system or the ISO's own copy),
@@ -314,7 +314,7 @@ function ConvertTo-W11Json {
     if ($null -eq $Value) { return 'null' }
     if ($Value -is [bool]) { if ($Value) { return 'true' }; return 'false' }
     if ($Value -is [string] -or $Value -is [char]) { return (ConvertTo-W11JsonString ([string]$Value)) }
-    if ($Value -is [int] -or $Value -is [long] -or $Value -is [short] -or $Value -is [byte] -or $Value -is [uint32] -or $Value -is [uint64]) { return ([IFormattable]$Value).ToString($null, $inv) }
+    if ($Value -is [int] -or $Value -is [long] -or $Value -is [int16] -or $Value -is [byte] -or $Value -is [uint32] -or $Value -is [uint64]) { return ([IFormattable]$Value).ToString($null, $inv) }
     if ($Value -is [double] -or $Value -is [single] -or $Value -is [decimal]) { return ([double]$Value).ToString('R', $inv) }
     if ($Value -is [Collections.IDictionary]) {
         $keys = @($Value.Keys)

@@ -462,9 +462,14 @@ function Merge-MsLatestCatalog {
         $same = @($cat | Where-Object { $_.Os -eq $l.Os -and $_.Arch -eq $l.Arch -and $_.EditionId -eq $l.EditionId })
         if ($same.Count -eq 0) { $l.Latest = $true; $add += $l; continue }
         foreach ($e in $same) {
-            $e.Skus = $l.Skus; $e.SessionId = $l.SessionId; $e.SessionState = $l.SessionState; $e.Hashes = $l.Hashes
-            $e.Static = $false; $e.Available = $true; $e.Note = ''; $e.Latest = $true
-            if ($l.BuildFull -and [string]$e.BuildFull -ne [string]$l.BuildFull) { $e.Release = $l.Release; $e.EditionName = $l.Release; $e.Build = $l.Build; $e.BuildFull = $l.BuildFull; $e.ReleaseName = $l.ReleaseName }
+            foreach ($pair in @(@('Skus', $l.Skus), @('SessionId', $l.SessionId), @('SessionState', $l.SessionState), @('Hashes', $l.Hashes), @('Static', $false), @('Available', $true), @('Note', ''), @('Latest', $true))) {
+                if ($e.PSObject.Properties[$pair[0]]) { $e.($pair[0]) = $pair[1] } else { $e | Add-Member -MemberType NoteProperty -Name $pair[0] -Value $pair[1] }
+            }
+            if ($l.BuildFull -and [string]$e.BuildFull -ne [string]$l.BuildFull) {
+                foreach ($pair in @(@('Release', $l.Release), @('EditionName', $l.Release), @('Build', $l.Build), @('BuildFull', $l.BuildFull), @('ReleaseName', $l.ReleaseName))) {
+                    if ($e.PSObject.Properties[$pair[0]]) { $e.($pair[0]) = $pair[1] } else { $e | Add-Member -MemberType NoteProperty -Name $pair[0] -Value $pair[1] }
+                }
+            }
         }
     }
     if ($add.Count -eq 0) { return $cat }
@@ -814,12 +819,13 @@ function Get-MsMirrorCandidates {
         if (-not $m -or [string]$m.Sha256 -notmatch '^[0-9A-Fa-f]{64}$' -or [string]$m.FileName -notmatch '\.iso$') { continue }
         if ($Os -and $m.Os -ne $Os) { continue }
         if ($Arch -and $m.Arch -ne $Arch) { continue }
-        $rank = 3
-        if ($m.Kind -eq 'consumer') { $rank = 1 } elseif ($m.Kind -eq 'business') { $rank = 2 }
-        if ($ReleaseName -and $m.Release -and $ReleaseName -like "$($m.Release)*") { $rank = 0 }
-        $out += (New-Object PSObject -Property @{ Rank = $rank; Mirror = $m })
+        $relRank = 1
+        if ($ReleaseName -and $m.Release -and $ReleaseName -like "$($m.Release)*") { $relRank = 0 }
+        $kindRank = 3
+        if ($m.Kind -eq 'consumer') { $kindRank = 1 } elseif ($m.Kind -eq 'business') { $kindRank = 2 }
+        $out += (New-Object PSObject -Property @{ RelRank = $relRank; KindRank = $kindRank; Mirror = $m })
     }
-    return @($out | Sort-Object Rank | ForEach-Object { $_.Mirror })
+    return @($out | Sort-Object RelRank, KindRank | ForEach-Object { $_.Mirror })
 }
 
 function Get-MsUrlHost([string]$Url) {

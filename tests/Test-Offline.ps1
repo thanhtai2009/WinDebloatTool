@@ -1,4 +1,4 @@
-# Offline unit tests for parsing / planning logic. External tools (dism, reg, web) are mocked,
+﻿# Offline unit tests for parsing / planning logic. External tools (dism, reg, web) are mocked,
 # so this runs on pwsh anywhere (also Linux). It does NOT prove behaviour on real Windows.
 $root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 $fx = Join-Path $root 'tests\fixtures'
@@ -160,11 +160,10 @@ Assert (@($d.GetElementsByTagName('Path') | Where-Object { $_.InnerText -match '
 Remove-Item $ua
 
 # --- Microsoft download flow with Windows 10 (endpoints mocked) ---
-# pwsh-only stand-in for JavaScriptSerializer (the test suite runs on PowerShell 7; the tool itself does not use this)
+# Cross-version stand-in for JavaScriptSerializer (works on Windows PowerShell 2.0-5.1 and PowerShell 7+)
 function ConvertFrom-MsJson {
-    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseCompatibleCommands', '')]
     param([string]$Json)
-    return ($Json | ConvertFrom-Json -AsHashtable)
+    return (ConvertFrom-W11Json $Json)
 }
 function New-MsDlSession { return 'sess-' + [guid]::NewGuid().ToString().Substring(0, 8) }
 function Initialize-MsDl { }
@@ -200,10 +199,9 @@ Assert ((Get-MsReleaseLabel -Display 'Windows 10 Client - Build 19045.2965' -OsN
 # Reload the real download module (the tests above replaced New-MsDlSession), keep only a network mock.
 . (Join-Path $root 'lib\MsDownload.ps1')
 function ConvertFrom-MsJson {
-    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseCompatibleCommands', '')]
     param([string]$Json)
     $t = $Json.Trim(); if (-not $t.StartsWith('{')) { throw "Microsoft answered with something that is not JSON: $t" }
-    return ($t | ConvertFrom-Json -AsHashtable)
+    return (ConvertFrom-W11Json $t)
 }
 function Initialize-MsDl { }
 $script:W11D.Sync = $null
@@ -528,7 +526,7 @@ Remove-Item -LiteralPath $tr -Recurse -Force -ErrorAction SilentlyContinue
 # 7) GUI background job path: job text runs in a runspace, results + log lines cross back, errors are logged with details
 . (Join-Path $root 'lib\Gui.ps1')
 $prelude = @'
-function ConvertFrom-MsJson { param([string]$Json) return ($Json | ConvertFrom-Json -AsHashtable) }
+function ConvertFrom-MsJson { param([string]$Json) if (-not ('System.Web.Script.Serialization.JavaScriptSerializer' -as [type])) { Add-Type -AssemblyName System.Web.Extensions }; $s = New-Object System.Web.Script.Serialization.JavaScriptSerializer; $s.MaxJsonLength = 67108864; return $s.DeserializeObject($Json) }
 function Initialize-MsDl { }
 $script:MsDl.RetryDelaySec = 0
 function Invoke-MsDlRequest {
